@@ -1,0 +1,267 @@
+<!DOCTYPE html>
+<html lang="hu">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Qwen3 vs Gemma 4 — összehasonlítás (Mac Mini M4 16GB)</title>
+<style>
+  :root{
+    --bg:#0a0e16; --bg2:#0f1420; --card:#141b29; --card2:#1a2233;
+    --line:#243049; --txt:#e8eef6; --mut:#93a2bb; --dim:#5d6c84;
+    --q:#a78bfa;   /* Qwen3 — violet */
+    --q2:#c4b5fd;
+    --g:#4d9fff;   /* Gemma 4 — blue */
+    --g2:#8fc2ff;
+    --win:#34d399; --gold:#fbbf24;
+    --shadow:0 8px 30px rgba(0,0,0,.45);
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Inter,system-ui,sans-serif;
+    background:radial-gradient(1100px 700px at 85% -8%,#15243a 0,var(--bg) 55%),var(--bg);
+    color:var(--txt);line-height:1.5;padding:0 0 64px;-webkit-font-smoothing:antialiased;
+  }
+  .wrap{max-width:760px;margin:0 auto;padding:0 16px}
+
+  header{padding:30px 16px 8px;max-width:760px;margin:0 auto}
+  h1{font-size:24px;font-weight:800;letter-spacing:-.4px;line-height:1.2}
+  .sub{color:var(--mut);margin-top:8px;font-size:14px}
+  .legend{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}
+  .lg{display:inline-flex;align-items:center;gap:7px;background:var(--card);border:1px solid var(--line);
+    border-radius:999px;padding:6px 13px;font-size:13px;font-weight:700}
+  .dot{width:11px;height:11px;border-radius:50%}
+  .dot.q{background:var(--q);box-shadow:0 0 12px var(--q)}
+  .dot.g{background:var(--g);box-shadow:0 0 12px var(--g)}
+
+  section{margin-top:22px}
+  .h2{font-size:12px;text-transform:uppercase;letter-spacing:1.4px;color:var(--dim);
+    font-weight:800;margin:0 4px 10px}
+
+  /* verdict hero */
+  .hero{background:linear-gradient(160deg,#16233a,var(--bg2));border:1px solid var(--line);
+    border-radius:18px;padding:18px 18px 16px;box-shadow:var(--shadow)}
+  .hero h3{font-size:15px;margin-bottom:12px;display:flex;align-items:center;gap:8px}
+  .pick{display:flex;gap:11px;align-items:flex-start;padding:11px 0;border-top:1px solid var(--line)}
+  .pick:first-of-type{border-top:none}
+  .pick .tag{flex-shrink:0;font-size:11px;font-weight:800;padding:4px 9px;border-radius:7px;white-space:nowrap;margin-top:1px}
+  .pick .tag.q{background:rgba(167,139,250,.16);color:var(--q2);border:1px solid rgba(167,139,250,.4)}
+  .pick .tag.g{background:rgba(77,159,255,.16);color:var(--g2);border:1px solid rgba(77,159,255,.4)}
+  .pick .tag.c{background:rgba(52,211,153,.15);color:var(--win);border:1px solid rgba(52,211,153,.4)}
+  .pick p{font-size:13.5px;color:var(--txt)}
+  .pick p b{font-weight:700}
+
+  /* spec rows */
+  .row{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin-bottom:9px}
+  .metric{font-size:12.5px;color:var(--mut);font-weight:700;margin-bottom:9px;text-transform:uppercase;letter-spacing:.4px}
+  .vs{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+  .val{border-radius:10px;padding:9px 11px;font-size:14px;font-weight:700;position:relative;
+    border:1px solid var(--line);background:var(--card2);min-height:58px;display:flex;flex-direction:column;justify-content:center}
+  .val .who{display:block;font-size:10.5px;font-weight:800;letter-spacing:.5px;margin-bottom:3px;text-transform:uppercase}
+  .val.q{border-left:3px solid var(--q)} .val.q .who{color:var(--q2)}
+  .val.g{border-left:3px solid var(--g)} .val.g .who{color:var(--g2)}
+  .val.win{background:linear-gradient(160deg,rgba(52,211,153,.1),var(--card2));border-color:rgba(52,211,153,.4)}
+  .val .chk{position:absolute;top:7px;right:9px;color:var(--win);font-size:12px;font-weight:900}
+  .val small{font-weight:600;color:var(--mut);font-size:11.5px}
+  .tie{font-size:11px;color:var(--dim);text-align:center;margin-top:7px;font-weight:600}
+
+  /* benchmark bars */
+  .bench{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:13px 14px;margin-bottom:9px}
+  .bench .bname{font-size:13.5px;font-weight:700;margin-bottom:2px}
+  .bench .bnote{font-size:11.5px;color:var(--dim);margin-bottom:10px}
+  .bar{display:flex;align-items:center;gap:9px;margin-top:8px}
+  .bar .blab{width:78px;flex-shrink:0;font-size:11px;font-weight:700;color:var(--mut)}
+  .bar .track{flex:1;background:#0c1220;border-radius:7px;height:20px;overflow:hidden;border:1px solid var(--line)}
+  .bar .fill{height:100%;border-radius:6px;display:flex;align-items:center;justify-content:flex-end;
+    padding-right:7px;font-size:11px;font-weight:800;color:#06140d;min-width:30px}
+  .fill.q{background:linear-gradient(90deg,#7c5cf0,var(--q))}
+  .fill.q2{background:linear-gradient(90deg,#6d4fd6,#9d86f5)}
+  .fill.g{background:linear-gradient(90deg,#2f7fe0,var(--g))}
+
+  /* dimension verdict */
+  .dim{display:flex;align-items:center;gap:11px;background:var(--card);border:1px solid var(--line);
+    border-radius:12px;padding:11px 13px;margin-bottom:8px}
+  .dim .wq,.dim .wg{flex-shrink:0;font-size:10.5px;font-weight:800;padding:4px 9px;border-radius:7px;white-space:nowrap}
+  .dim .wq{background:rgba(167,139,250,.16);color:var(--q2);border:1px solid rgba(167,139,250,.4)}
+  .dim .wg{background:rgba(77,159,255,.16);color:var(--g2);border:1px solid rgba(77,159,255,.4)}
+  .dim .dtxt{font-size:13px}
+  .dim .dtxt b{font-weight:700}
+  .dim .dtxt span{color:var(--mut);font-size:12px}
+
+  /* 16gb fit */
+  .fitcard{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:9px}
+  .fitcard .fname{font-size:13.5px;font-weight:700;display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+  .fitcard .fname .fchip{font-size:10px;font-weight:800;padding:3px 8px;border-radius:6px}
+  .fchip.q{background:rgba(167,139,250,.16);color:var(--q2)}
+  .fchip.g{background:rgba(77,159,255,.16);color:var(--g2)}
+  .fitmeta{display:flex;gap:16px;margin-top:9px;font-size:12px;color:var(--mut)}
+  .fitmeta b{color:var(--txt);font-size:14px;font-weight:800}
+  .rambar{margin-top:9px;background:#0c1220;border-radius:7px;height:16px;overflow:hidden;border:1px solid var(--line);position:relative}
+  .rambar .used{height:100%;border-radius:6px}
+  .rambar .lim{position:absolute;top:-2px;bottom:-2px;width:2px;background:var(--gold)}
+  .ramnote{font-size:10.5px;color:var(--dim);margin-top:4px}
+
+  footer{max-width:760px;margin:26px auto 0;padding:18px 16px 0;color:var(--dim);font-size:12px;text-align:center;line-height:1.6}
+  footer b{color:var(--mut)}
+  @media(max-width:420px){
+    .bar .blab{width:64px}
+    h1{font-size:21px}
+  }
+</style>
+</head>
+<body>
+<header>
+  <h1>Qwen3 <span style="color:var(--dim)">vs</span> Gemma 4</h1>
+  <div class="sub">Részletes összehasonlítás — lokális futtatás Mac Mini M4 / 16 GB-on. Fókusz: utasításkövetés + kódolás.</div>
+  <div class="legend">
+    <span class="lg"><span class="dot q"></span>Qwen3 (8B / 14B)</span>
+    <span class="lg"><span class="dot g"></span>Gemma 4 12B</span>
+  </div>
+</header>
+
+<div class="wrap">
+
+  <!-- VERDICT HERO -->
+  <section>
+    <div class="h2">Gyors verdikt — a te gépedre</div>
+    <div class="hero">
+      <h3>🎯 Mit mikor használj</h3>
+      <div class="pick">
+        <span class="tag q">QWEN3 8B</span>
+        <p><b>Napi munkaló.</b> Gyors (~35 tok/s), könnyű (~5.5 GB), kiváló magyar, már fut a gépen. Gyors Q&A, instruct, általános kód-iteráció.</p>
+      </div>
+      <div class="pick">
+        <span class="tag g">GEMMA 4 12B</span>
+        <p><b>Minőség, ha belefér.</b> Erősebb reasoning (GPQA), natív multimodalitás (kép+hang), óriási 256K context, agentic tool-use. Cserébe lassabb (~18 tok/s), nehezebb (~9.5 GB).</p>
+      </div>
+      <div class="pick">
+        <span class="tag c">QWEN2.5-CODER 7B</span>
+        <p><b>Tiszta kódolásra.</b> A dedikált kód-modell mindkettőt veri 16 GB-on — ha a fő cél a kód, ez a választás.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- SPECS -->
+  <section>
+    <div class="h2">Alap-specifikációk</div>
+
+    <div class="row">
+      <div class="metric">Context ablak</div>
+      <div class="vs">
+        <div class="val q"><span class="who">Qwen3</span>128K <small>(32K natív + YaRN)</small></div>
+        <div class="val g win"><span class="chk">✓</span><span class="who">Gemma 4</span>256K <small>natív</small></div>
+      </div>
+    </div>
+
+    <div class="row">
+      <div class="metric">Multimodalitás</div>
+      <div class="vs">
+        <div class="val q"><span class="who">Qwen3</span>Csak szöveg <small>(külön VL-modell kell)</small></div>
+        <div class="val g win"><span class="chk">✓</span><span class="who">Gemma 4</span>Szöveg + kép + hang <small>natív</small></div>
+      </div>
+    </div>
+
+    <div class="row">
+      <div class="metric">Thinking / reasoning mód</div>
+      <div class="vs">
+        <div class="val q"><span class="who">Qwen3</span>Kapcsolható <small>(/no_think)</small></div>
+        <div class="val g"><span class="who">Gemma 4</span>Konfig. budget <small>(control token)</small></div>
+      </div>
+      <div class="tie">≈ döntetlen — mindkettő tud lépésenkénti gondolkodást</div>
+    </div>
+
+    <div class="row">
+      <div class="metric">Licenc</div>
+      <div class="vs">
+        <div class="val q"><span class="who">Qwen3</span>Apache 2.0</div>
+        <div class="val g"><span class="who">Gemma 4</span>Apache 2.0</div>
+      </div>
+      <div class="tie">≈ döntetlen — mindkettő szabad kereskedelmi használat</div>
+    </div>
+  </section>
+
+  <!-- BENCHMARKS -->
+  <section>
+    <div class="h2">Benchmarkok (2026, grounded)</div>
+
+    <div class="bench">
+      <div class="bname">MMLU-Pro <span style="color:var(--mut);font-weight:600">— általános tudás</span></div>
+      <div class="bnote">Magasabb = jobb. A 14B és a Gemma 4 fej-fej mellett.</div>
+      <div class="bar"><span class="blab">Qwen3 8B</span><div class="track"><div class="fill q2" style="width:69%">69</div></div></div>
+      <div class="bar"><span class="blab">Qwen3 14B</span><div class="track"><div class="fill q" style="width:77.4%">77.4</div></div></div>
+      <div class="bar"><span class="blab">Gemma4 12B</span><div class="track"><div class="fill g" style="width:77.2%">77.2</div></div></div>
+    </div>
+
+    <div class="bench">
+      <div class="bname">GPQA Diamond <span style="color:var(--mut);font-weight:600">— nehéz reasoning</span></div>
+      <div class="bnote">Gemma 4 itt kiugró (thinking móddal).</div>
+      <div class="bar"><span class="blab">Qwen3 8B</span><div class="track"><div class="fill q2" style="width:47%">47</div></div></div>
+      <div class="bar"><span class="blab">Qwen3 14B</span><div class="track"><div class="fill q" style="width:62%">62</div></div></div>
+      <div class="bar"><span class="blab">Gemma4 12B</span><div class="track"><div class="fill g" style="width:78.8%">78.8</div></div></div>
+    </div>
+
+    <div class="bench">
+      <div class="bname">HumanEval <span style="color:var(--mut);font-weight:600">— kód (szintetikus)</span></div>
+      <div class="bnote">Klasszikus kód-teszt — itt Qwen3 8B vezet.</div>
+      <div class="bar"><span class="blab">Qwen3 8B</span><div class="track"><div class="fill q2" style="width:85%">85</div></div></div>
+      <div class="bar"><span class="blab">Qwen3 14B</span><div class="track"><div class="fill q" style="width:73%">73</div></div></div>
+      <div class="bar"><span class="blab">Gemma4 12B</span><div class="track"><div class="fill g" style="width:71%">71</div></div></div>
+    </div>
+
+    <div class="bench">
+      <div class="bname">LiveCodeBench v6 <span style="color:var(--mut);font-weight:600">— kód (valós, friss)</span></div>
+      <div class="bnote">Valós, friss feladatok — itt Gemma 4 nagyot ver.</div>
+      <div class="bar"><span class="blab">Qwen3 8B</span><div class="track"><div class="fill q2" style="width:25%">~25</div></div></div>
+      <div class="bar"><span class="blab">Qwen3 14B</span><div class="track"><div class="fill q" style="width:30%">~30</div></div></div>
+      <div class="bar"><span class="blab">Gemma4 12B</span><div class="track"><div class="fill g" style="width:72%">72</div></div></div>
+    </div>
+  </section>
+
+  <!-- DIMENSION VERDICT -->
+  <section>
+    <div class="h2">Ki nyeri — dimenziónként</div>
+
+    <div class="dim"><span class="wg">GEMMA 4</span><div class="dtxt"><b>Nehéz reasoning / STEM</b> <span>— GPQA 78.8%, verseny felett</span></div></div>
+    <div class="dim"><span class="wg">GEMMA 4</span><div class="dtxt"><b>Valós kódolás</b> <span>— LiveCodeBench 72% (friss feladatok)</span></div></div>
+    <div class="dim"><span class="wq">QWEN3</span><div class="dtxt"><b>Szintetikus / gyors kód</b> <span>— HumanEval 85%, gyors iteráció</span></div></div>
+    <div class="dim"><span class="wg">GEMMA 4</span><div class="dtxt"><b>Context-méret</b> <span>— 256K vs 128K, nagy repo / hosszú doksi</span></div></div>
+    <div class="dim"><span class="wg">GEMMA 4</span><div class="dtxt"><b>Multimodalitás</b> <span>— natív kép + hang bemenet</span></div></div>
+    <div class="dim"><span class="wq">QWEN3</span><div class="dtxt"><b>Magyar / többnyelvű</b> <span>— 100+ nyelv, erős magyar</span></div></div>
+    <div class="dim"><span class="wq">QWEN3 8B</span><div class="dtxt"><b>Sebesség + könnyűség</b> <span>— fél RAM, ~2× gyorsabb 16 GB-on</span></div></div>
+  </section>
+
+  <!-- 16GB FIT -->
+  <section>
+    <div class="h2">Hogy fér a 16 GB-os M4-be</div>
+    <div style="font-size:12px;color:var(--dim);margin:0 4px 11px">OS + appok ~4-5 GB-ot visznek → reálisan ~10-11 GB marad modellre (sárga vonal = a praktikus határ).</div>
+
+    <div class="fitcard">
+      <div class="fname"><span><span class="fchip q">QWEN3</span> Qwen3 8B</span></div>
+      <div class="fitmeta"><span>RAM <b>~5.5 GB</b></span><span>Sebesség <b>~35 tok/s</b> ⚡</span></div>
+      <div class="rambar"><div class="used" style="width:34%;background:linear-gradient(90deg,#7c5cf0,var(--q))"></div><div class="lim" style="left:66%"></div></div>
+      <div class="ramnote">Kényelmes — sok hely marad context-nek és az OS-nek.</div>
+    </div>
+
+    <div class="fitcard">
+      <div class="fname"><span><span class="fchip g">GEMMA 4</span> Gemma 4 12B</span></div>
+      <div class="fitmeta"><span>RAM <b>~9.5 GB</b></span><span>Sebesség <b>~18 tok/s</b></span></div>
+      <div class="rambar"><div class="used" style="width:59%;background:linear-gradient(90deg,#2f7fe0,var(--g))"></div><div class="lim" style="left:66%"></div></div>
+      <div class="ramnote">Elfér Q4_K_M-en, de a 12B megdolgoztatja a gépet.</div>
+    </div>
+
+    <div class="fitcard">
+      <div class="fname"><span><span class="fchip q">QWEN3</span> Qwen3 14B</span></div>
+      <div class="fitmeta"><span>RAM <b>~10.5 GB</b></span><span>Sebesség <b>~15 tok/s</b></span></div>
+      <div class="rambar"><div class="used" style="width:65%;background:linear-gradient(90deg,#6d4fd6,#9d86f5)"></div><div class="lim" style="left:66%"></div></div>
+      <div class="ramnote">Szoros — a praktikus határon van, csak ha tényleg kell a +minőség.</div>
+    </div>
+  </section>
+
+  <footer>
+    <b>Adat:</b> grounded benchmark-kutatás (2026-06-12) — MMLU-Pro / GPQA / HumanEval / LiveCodeBench. A kis modellek pontszámai forrás- és thinking-mód-függők, ±néhány % eltérés normális.<br>
+    Gemma 4 12B verifikálva HuggingFace-en (<b>google/gemma-4-12B-it</b>, Apache 2.0, multimodal).<br>
+    Készítette: <b>Cloudus 🌩</b> · Mac Mini M4 16 GB
+  </footer>
+
+</div>
+</body>
+</html>
